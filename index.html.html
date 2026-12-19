@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DJ Zemaw — Booking Command Center</title>
+<meta name="description" content="Private booking, payment and event tracker for DJ Zemaw. Washington DC / Maryland / Virginia." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230a0710'/><circle cx='50' cy='50' r='26' fill='none' stroke='%23b14aff' stroke-width='6'/><circle cx='50' cy='50' r='7' fill='%2300e5ff'/></svg>" />
+<style>
+  :root{
+    --bg:#08050e; --bg2:#0f0a1a; --panel:#140e21; --panel2:#1b1329;
+    --line:#2b2040; --line2:#3b2c56;
+    --txt:#f4efff; --muted:#a294c2; --muted2:#7a6d97;
+    --accent:#b14aff; --accent2:#00e5ff; --accent3:#ff3ea5;
+    --good:#2ee6a8; --warn:#ffc94a; --bad:#ff5d73;
+    --radius:16px; --radius-sm:10px;
+    --shadow:0 18px 50px -18px rgba(0,0,0,.9);
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 620px at 12% -8%, rgba(177,74,255,.22), transparent 62%),
+      radial-gradient(900px 520px at 92% 0%, rgba(0,229,255,.13), transparent 60%),
+      radial-gradient(800px 600px at 60% 110%, rgba(255,62,165,.10), transparent 65%),
+      var(--bg);
+    color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+    background-image:radial-gradient(rgba(255,255,255,.055) 1px, transparent 1px);
+    background-size:3px 3px;
+  }
+  .wrap{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:22px 20px 90px}
+
+  /* ---------- header ---------- */
+  header.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 0 22px}
+  .brand{display:flex;align-items:center;gap:13px;min-width:0}
+  .logo{
+    width:50px;height:50px;border-radius:15px;flex:0 0 auto;position:relative;
+    background:conic-gradient(from 210deg,#b14aff,#00e5ff,#ff3ea5,#b14aff);
+    display:grid;place-items:center;box-shadow:0 0 30px -6px rgba(177,74,255,.7);
+  }
+  .logo::after{content:"";position:absolute;inset:5px;border-radius:11px;background:#0d0817}
+  .logo span{position:relative;z-index:1;font-family:var(--mono);font-weight:800;font-size:13px;letter-spacing:.5px;color:#fff}
+  .brand h1{margin:0;font-size:clamp(19px,2.4vw,26px);letter-spacing:-.5px;line-height:1.1}
+  .brand h1 b{background:linear-gradient(92deg,#fff,#d9a6ff 40%,#7ce7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand p{margin:4px 0 0;font-size:12.5px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+  .top-links{margin-left:auto;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  a.chip,button.chip{
+    display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13px;font-weight:600;
+    color:var(--txt);text-decoration:none;background:rgba(255,255,255,.045);
+    border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;
+    transition:.16s ease;white-space:nowrap;
+  }
+  a.chip:hover,button.chip:hover{border-color:var(--accent);background:rgba(177,74,255,.16);transform:translateY(-1px)}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 8px var(--good)}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;border-radius:12px;padding:11px 17px;
+    border:1px solid var(--line2);background:var(--panel2);color:var(--txt);
+    display:inline-flex;align-items:center;gap:8px;transition:.16s ease;
+  }
+  .btn:hover{background:#241a36;border-color:var(--accent)}
+  .btn.primary{
+    background:linear-gradient(100deg,#b14aff,#7a2bff 55%,#00c2ff);
+    border-color:transparent;color:#fff;box-shadow:0 10px 28px -12px rgba(177,74,255,.95);
+  }
+  .btn.primary:hover{filter:brightness(1.1);transform:translateY(-1px)}
+  .btn.sm{padding:7px 12px;font-size:12.5px;border-radius:9px}
+  .btn.ghost{background:transparent}
+  .btn.danger{color:var(--bad);border-color:rgba(255,93,115,.35)}
+  .btn.danger:hover{background:rgba(255,93,115,.12);border-color:var(--bad)}
+
+  /* ---------- tabs ---------- */
+  nav.tabs{display:flex;gap:6px;padding:6px;background:rgba(20,14,33,.75);border:1px solid var(--line);border-radius:14px;width:max-content;max-width:100%;overflow:auto;margin-bottom:22px}
+  nav.tabs button{
+    font:inherit;font-size:13.5px;font-weight:650;color:var(--muted);background:transparent;border:0;
+    padding:9px 16px;border-radius:10px;cursor:pointer;white-space:nowrap;transition:.15s;
+  }
+  nav.tabs button:hover{color:var(--txt)}
+  nav.tabs button[aria-selected="true"]{background:linear-gradient(100deg,rgba(177,74,255,.9),rgba(0,194,255,.75));color:#fff;box-shadow:0 8px 20px -10px rgba(177,74,255,.9)}
+
+  /* ---------- kpi ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:13px;margin-bottom:20px}
+  .firstrun{border-color:rgba(177,74,255,.5);background:linear-gradient(170deg,rgba(177,74,255,.16),rgba(20,14,33,.94));margin-bottom:18px}
+  .fr-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:4px}
+  .linkbtn{background:none;border:0;color:var(--muted2);font:inherit;font-size:11.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+  .linkbtn:hover{color:var(--bad)}
+  .kpi{
+    position:relative;overflow:hidden;background:linear-gradient(170deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:var(--radius);padding:15px 16px 14px;
+  }
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);opacity:.85}
+  .kpi.c2::before{background:var(--accent2)} .kpi.c3::before{background:var(--good)}
+  .kpi.c4::before{background:var(--warn)} .kpi.c5::before{background:var(--accent3)} .kpi.c6::before{background:#8a7dff}
+  .kpi .lbl{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted2);font-weight:700}
+  .kpi .val{font-size:clamp(21px,2.6vw,27px);font-weight:800;letter-spacing:-.8px;margin:7px 0 3px;font-family:var(--mono)}
+  .kpi .sub{font-size:11.5px;color:var(--muted)}
+
+  /* ---------- panels ---------- */
+  .grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:15px;margin-bottom:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:16px}
+  @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+  .panel{background:linear-gradient(170deg,rgba(27,19,41,.9),rgba(20,14,33,.92));border:1px solid var(--line);border-radius:var(--radius);padding:17px 18px;box-shadow:var(--shadow)}
+  .panel h2,.panel h3{margin:0 0 3px;font-size:14.5px;letter-spacing:-.2px;display:flex;align-items:center;gap:8px}
+  .panel .hint{margin:0 0 14px;font-size:12px;color:var(--muted2)}
+  .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .panel-head .hint{margin:2px 0 0}
+
+  /* ---------- attention list ---------- */
+  .attn{display:flex;flex-direction:column;gap:8px;max-height:326px;overflow:auto}
+  .attn-item{display:flex;gap:11px;align-items:flex-start;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.028);border:1px solid var(--line);cursor:pointer;transition:.15s}
+  .attn-item:hover{background:rgba(177,74,255,.1);border-color:var(--line2);transform:translateX(2px)}
+  .attn-item .ic{flex:0 0 auto;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:12px}
+  .attn-item .t{font-size:13px;font-weight:650;line-height:1.35}
+  .attn-item .m{font-size:11.5px;color:var(--muted2);margin-top:3px}
+  .ic.bad{background:rgba(255,93,115,.16);color:var(--bad);border:1px solid rgba(255,93,115,.3)}
+  .ic.warn{background:rgba(255,201,74,.14);color:var(--warn);border:1px solid rgba(255,201,74,.3)}
+  .ic.info{background:rgba(0,229,255,.13);color:var(--accent2);border:1px solid rgba(0,229,255,.28)}
+  .ic.good{background:rgba(46,230,168,.14);color:var(--good);border:1px solid rgba(46,230,168,.3)}
+
+  /* ---------- charts ---------- */
+  .chart{width:100%;height:auto;display:block;overflow:visible}
+  .bar{transition:.18s} .bar:hover{filter:brightness(1.25)}
+  .legend{display:flex;flex-wrap:wrap;gap:9px 16px;margin-top:12px;font-size:12px;color:var(--muted)}
+  .legend i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:6px}
+  .tagcloud{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+  .tag{font-size:11.5px;padding:5px 10px;border-radius:999px;background:rgba(177,74,255,.13);border:1px solid rgba(177,74,255,.3);color:#dfc4ff;font-weight:600}
+  .tag b{color:#fff;font-weight:800;margin-left:4px;font-family:var(--mono)}
+
+  /* ---------- toolbar ---------- */
+  .toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:13px}
+  .search{position:relative;flex:1 1 230px;min-width:180px}
+  .search input{width:100%;padding:11px 13px 11px 36px;background:rgba(8,5,14,.7);border:1px solid var(--line);border-radius:11px;color:var(--txt);font:inherit;font-size:13.5px}
+  .search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(177,74,255,.16)}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.5}
+  select,.sel{padding:11px 12px;background:rgba(8,5,14,.7);border:1px solid var(--line);border-radius:11px;color:var(--txt);font:inherit;font-size:13px;cursor:pointer}
+  select:focus{outline:none;border-color:var(--accent)}
+
+  /* ---------- table ---------- */
+  .tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--radius);background:rgba(10,6,18,.55)}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:960px}
+  thead th{
+    position:sticky;top:0;z-index:2;text-align:left;padding:11px 13px;font-size:10.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--muted2);background:#150f22;border-bottom:1px solid var(--line2);
+    cursor:pointer;user-select:none;white-space:nowrap;font-weight:800;
+  }
+  thead th:hover{color:var(--accent2)}
+  thead th .ar{opacity:.45;margin-left:4px;font-size:9px}
+  tbody tr{border-bottom:1px solid rgba(43,32,64,.6);cursor:pointer;transition:.12s}
+  tbody tr:hover{background:rgba(177,74,255,.09)}
+  tbody tr:last-child{border-bottom:0}
+  tbody td{padding:11px 13px;vertical-align:middle}
+  td.date{font-family:var(--mono);font-size:12px;white-space:nowrap;color:#e6dcff}
+  td.date small{display:block;color:var(--muted2);font-size:10.5px;margin-top:2px;font-family:inherit}
+  .evtag{font-size:10.5px;font-weight:700;color:#d9c6ff;background:rgba(177,74,255,.14);border:1px solid rgba(177,74,255,.28);padding:2px 7px;border-radius:6px;display:inline-block;line-height:1.5;white-space:nowrap}
+  .evtag.none{background:transparent;border-color:var(--line);color:var(--muted2);font-weight:500}
+  .client{font-weight:700;line-height:1.3}
+  .client small{display:block;font-weight:500;color:var(--muted2);font-size:11px;margin-top:2px;font-family:var(--mono)}
+  .money{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+  .money.neg{color:var(--warn)} .money.zero{color:var(--muted2)}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.03em;padding:4px 9px;border-radius:999px;text-transform:uppercase}
+  .pill::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+  .pill.done{background:rgba(46,230,168,.14);color:var(--good);border:1px solid rgba(46,230,168,.32)}
+  .pill.booked{background:rgba(0,229,255,.13);color:var(--accent2);border:1px solid rgba(0,229,255,.3)}
+  .pill.waiting{background:rgba(255,201,74,.13);color:var(--warn);border:1px solid rgba(255,201,74,.3)}
+  .pill.canceled{background:rgba(255,93,115,.13);color:var(--bad);border:1px solid rgba(255,93,115,.3)}
+  .mini-tags{display:flex;gap:4px;flex-wrap:wrap;max-width:190px}
+  .mini-tags span{font-size:10px;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.06);color:var(--muted);border:1px solid var(--line)}
+  .empty{padding:44px 20px;text-align:center;color:var(--muted2);font-size:13.5px}
+
+  /* ---------- calendar ---------- */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .cal-head .m{font-size:16px;font-weight:800;letter-spacing:-.3px}
+  .cal-nav{display:flex;gap:6px}
+  .cal-nav button{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);cursor:pointer;font-size:14px;display:grid;place-items:center}
+  .cal-nav button:hover{border-color:var(--accent);background:#241a36}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .cal .dow{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);text-align:center;padding:4px 0;font-weight:800}
+  .cal .day{min-height:56px;border-radius:9px;border:1px solid rgba(43,32,64,.7);background:rgba(255,255,255,.018);padding:5px 6px;font-size:11px;position:relative;transition:.14s}
+  .cal .day.out{opacity:.28}
+  .cal .day.today{border-color:var(--accent2);box-shadow:inset 0 0 0 1px rgba(0,229,255,.4)}
+  .cal .day.has{cursor:pointer;background:rgba(177,74,255,.13);border-color:rgba(177,74,255,.45)}
+  .cal .day.has:hover{background:rgba(177,74,255,.24)}
+  .cal .day .n{font-family:var(--mono);color:var(--muted2);font-size:10.5px}
+  .cal .day.today .n{color:var(--accent2);font-weight:800}
+  .cal .day .ev{font-size:9.5px;line-height:1.25;color:#e9dcff;font-weight:600;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .cal .day .cnt{position:absolute;right:4px;bottom:4px;font-size:9px;font-family:var(--mono);color:var(--accent2)}
+  .cal .day.done{background:rgba(46,230,168,.12);border-color:rgba(46,230,168,.35)}
+
+  /* ---------- modal ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(4,2,8,.78);backdrop-filter:blur(7px);z-index:60;display:none;align-items:flex-start;justify-content:center;padding:26px 16px;overflow:auto}
+  .overlay.on{display:flex}
+  .modal{width:100%;max-width:660px;background:linear-gradient(175deg,#1c1429,#120d1d);border:1px solid var(--line2);border-radius:20px;box-shadow:0 40px 90px -30px #000;overflow:hidden;animation:pop .2s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+  .modal header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#170f24;z-index:2}
+  .modal header h3{margin:0;font-size:15.5px}
+  .x{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;display:grid;place-items:center}
+  .x:hover{color:#fff;border-color:var(--bad);background:rgba(255,93,115,.12)}
+  .modal .body{padding:18px 20px}
+  .frm{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .frm .full{grid-column:1/-1}
+  .fld label{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted2);font-weight:800;margin-bottom:5px}
+  .fld input,.fld select,.fld textarea{
+    width:100%;padding:10px 12px;background:rgba(8,5,14,.75);border:1px solid var(--line);
+    border-radius:10px;color:var(--txt);font:inherit;font-size:13.5px;
+  }
+  .fld textarea{resize:vertical;min-height:62px;line-height:1.5}
+  .sec-title{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:#c78bff;font-weight:800;margin-top:10px;padding-top:14px;border-top:1px dashed rgba(177,74,255,.25)}
+  .sec-title:first-child{margin-top:0;padding-top:0;border-top:0}
+  .quickchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .qc{font-size:10.5px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted);cursor:pointer;font-weight:650;user-select:none;transition:.14s}
+  .qc:hover{border-color:var(--accent);color:#fff;background:rgba(177,74,255,.18)}
+  .qc.on{background:rgba(177,74,255,.32);border-color:var(--accent);color:#fff}
+  .hp{font-size:10.5px;color:var(--accent2);margin-top:5px;line-height:1.4}
+  .modal footer .spacer{flex:1 1 auto}
+  .modal footer{position:sticky;bottom:0}
+  .fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(177,74,255,.15)}
+  .calc{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;background:rgba(177,74,255,.1);border:1px dashed rgba(177,74,255,.35);border-radius:11px;padding:11px 14px;font-size:12.5px}
+  .calc div{flex:1 1 110px}
+  .calc span{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);font-weight:800;margin-bottom:3px}
+  .calc b{font-family:var(--mono);font-size:14.5px}
+  .modal footer{display:flex;gap:9px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line);background:rgba(10,6,18,.55);flex-wrap:wrap;position:sticky;bottom:0}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:linear-gradient(100deg,#b14aff,#00c2ff);color:#fff;font-weight:700;font-size:13px;padding:11px 20px;border-radius:11px;box-shadow:0 16px 40px -12px rgba(0,0,0,.9);opacity:0;transition:.25s;z-index:90;pointer-events:none}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  .footer-note{margin-top:30px;text-align:center;font-size:11.5px;color:var(--muted2);line-height:1.7}
+  .footer-note a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--line2)}
+  .hidden{display:none!important}
+
+  /* invoice print */
+  #invoice{display:none}
+  @media print{
+    body{background:#fff;color:#000}
+    .wrap,nav.tabs,#overlay,#toast{display:none!important}
+    #invoice{display:block!important;padding:38px;font-size:13px;color:#111;font-family:system-ui,sans-serif}
+    #invoice h1{font-size:24px;margin:0 0 2px}
+    #invoice .inv-meta{color:#555;font-size:12px;margin-bottom:22px}
+    #invoice table{width:100%;border-collapse:collapse;margin:16px 0}
+    #invoice th,#invoice td{border-bottom:1px solid #ddd;padding:9px 6px;text-align:left;font-size:12.5px}
+    #invoice .tot{font-weight:700;font-size:15px;text-align:right;margin-top:10px}
+    #invoice .note{margin-top:26px;font-size:11px;color:#666}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo"><span>DJZ</span></div>
+      <div>
+        <h1><b>DJ Zemaw</b> · Booking Command Center</h1>
+        <p>Ethiopian &amp; East African events · DMV area</p>
+      </div>
+    </div>
+    <div class="top-links">
+      <a class="chip" href="https://djzemaw.com" target="_blank" rel="noopener">🌐 djzemaw.com</a>
+      <a class="chip" href="tel:+12023527923">📞 202-352-7923</a>
+      <button class="chip" id="btnAddTop">＋ New booking</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="events" aria-selected="false">All events</button>
+    <button role="tab" data-tab="calendar" aria-selected="false">Calendar</button>
+    <button role="tab" data-tab="clients" aria-selected="false">Clients</button>
+  </nav>
+
+  <!-- ============ FIRST RUN ============ -->
+  <section class="panel firstrun" id="firstRun">
+    <h2>👋 Start here — this page has no customer data in it yet</h2>
+    <p class="hint" style="max-width:70ch">
+      This page lives on a public GitHub URL, so no client names or phone numbers are written into the file.
+      Your bookings stay in this browser only. Pick one of the three options below.
+    </p>
+    <div class="fr-actions">
+      <button class="btn primary" id="btnFirstRestore">⤒ Restore my backup file</button>
+      <button class="btn" id="btnAdd">＋ Enter my first booking</button>
+      <button class="btn ghost" id="btnLoadDemo">Try it with demo data</button>
+    </div>
+    <p class="hint" style="margin:12px 0 0">
+      Coming from the earlier file? Open it, click <b>Backup</b> to save the JSON, then load that file here.
+    </p>
+  </section>
+
+  <!-- ============ OVERVIEW ============ -->
+  <section id="tab-overview">
+    <div class="kpis" id="kpis"></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Revenue by month</h2>
+            <p class="hint">Booked value of every gig, including tips</p>
+          </div>
+        </div>
+        <div id="chartMonthly"></div>
+        <div class="legend">
+          <span><i style="background:#b14aff"></i>Confirmed &amp; completed</span>
+          <span><i style="background:#00e5ff"></i>Upcoming / pending</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Needs your attention</h2>
+            <p class="hint">Money to collect &amp; dates to confirm</p>
+          </div>
+        </div>
+        <div class="attn" id="attention"></div>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="panel">
+        <h3>Pipeline by status</h3>
+        <p class="hint">Where every booking stands</p>
+        <div id="chartStatus"></div>
+        <div class="legend" id="legendStatus"></div>
+      </div>
+      <div class="panel">
+        <h3>Most requested styles</h3>
+        <p class="hint">What clients actually ask you for</p>
+        <div class="tagcloud" id="tagCloud"></div>
+      </div>
+      <div class="panel">
+        <h3>Next up</h3>
+        <p class="hint">Your next three gigs</p>
+        <div id="nextUp"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Recent &amp; upcoming</h2>
+          <p class="hint">Click any row to open the full record</p>
+        </div>
+        <button class="btn sm ghost" data-goto="events">See all events →</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Date</th><th>Client</th><th>Event</th><th>Fee</th><th>Balance</th><th>Status</th>
+          </tr></thead>
+          <tbody id="recentBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EVENTS ============ -->
+  <section id="tab-events" class="hidden">
+    <div class="panel">
+      <div class="toolbar">
+        <div class="search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Search client, venue, phone, email, style, notes…" autocomplete="off" />
+        </div>
+        <select id="fStatus">
+          <option value="">All statuses</option>
+          <option>Booked</option><option>Waiting</option><option>Done</option><option>Canceled</option>
+        </select>
+        <select id="fWindow">
+          <option value="all">All dates</option>
+          <option value="upcoming">Upcoming only</option>
+          <option value="past">Past only</option>
+          <option value="unpaid">Balance open</option>
+        </select>
+        <button class="btn sm" id="btnExport">⤓ Backup</button>
+        <button class="btn sm" id="btnImport">⤒ Restore</button>
+        <button class="btn sm" id="btnLoadDemo2" title="Load fictional example records">Demo data</button>
+        <button class="btn primary sm" id="btnAdd2">＋ New booking</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th data-sort="date">Date <span class="ar">▾</span></th>
+            <th data-sort="client">Client</th>
+            <th data-sort="eventType">Event</th>
+            <th data-sort="venue">Venue</th>
+            <th data-sort="equipment">Equipment</th>
+            <th data-sort="fee">Fee</th>
+            <th data-sort="advance">Advance</th>
+            <th data-sort="balance">Balance</th>
+            <th data-sort="status">Status</th>
+          </tr></thead>
+          <tbody id="eventsBody"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="countLine" style="margin-top:11px"></p>
+    </div>
+  </section>
+
+  <!-- ============ CALENDAR ============ -->
+  <section id="tab-calendar" class="hidden">
+    <div class="panel">
+      <div class="cal-head">
+        <div class="m" id="calMonth"></div>
+        <div class="cal-nav">
+          <button id="calPrev" aria-label="Previous month">‹</button>
+          <button id="calToday" aria-label="Today" style="width:auto;padding:0 11px;font-size:12px;font-weight:700">Today</button>
+          <button id="calNext" aria-label="Next month">›</button>
+        </div>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="legend">
+        <span><i style="background:#b14aff"></i>Booked / waiting</span>
+        <span><i style="background:#2ee6a8"></i>Completed</span>
+        <span><i style="background:#00e5ff"></i>Today</span>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:15px" id="calDayPanel">
+      <div class="panel-head">
+        <div>
+          <h3 id="calDayTitle">Select a day</h3>
+          <p class="hint">Click any day, then use “Book this day” to add a customer</p>
+        </div>
+        <button class="btn sm" id="btnAddOnDay">＋ Book this day</button>
+      </div>
+      <div id="calDayList"></div>
+    </div>
+  </section>
+
+  <!-- ============ CLIENTS ============ -->
+  <section id="tab-clients" class="hidden">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Client book</h2>
+          <p class="hint">Repeat clients, contact details and lifetime value</p>
+        </div>
+        <div class="search" style="flex:0 1 240px">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="qclient" type="search" placeholder="Search clients…" autocomplete="off" />
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Client</th><th>Phone</th><th>Email</th><th>Gigs</th><th>Lifetime value</th><th>Outstanding</th><th>Last event</th>
+          </tr></thead>
+          <tbody id="clientsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <p class="footer-note">
+    DJ Zemaw · <a href="https://djzemaw.com" target="_blank" rel="noopener">djzemaw.com</a> · <a href="tel:+12023527923">202-352-7923</a> · <a href="mailto:djzemaw@gmail.com">djzemaw@gmail.com</a><br />
+    Bookings are stored privately in this browser only — never uploaded anywhere.
+    Use <b>Backup</b> to keep a copy. &nbsp;·&nbsp;
+    <button class="linkbtn" id="btnClearAll" type="button">Clear all data from this browser</button>
+  </p>
+</div>
+
+<!-- ============ EDITOR MODAL ============ -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <header>
+      <h3 id="modalTitle">New booking</h3>
+      <button class="x" id="btnClose" aria-label="Close">✕</button>
+    </header>
+    <div class="body">
+      <div class="frm">
+        <div class="sec-title">① Customer information</div>
+        <div class="fld full">
+          <label for="f_client">Customer / host name *</label>
+          <input id="f_client" type="text" list="dl_clients" placeholder="Full name of the person booking" autocomplete="off" />
+          <div class="hp" id="repeatHint"></div>
+        </div>
+        <div class="fld"><label for="f_phone">Phone</label><input id="f_phone" type="tel" placeholder="202-555-0100" /></div>
+        <div class="fld"><label for="f_email">Email</label><input id="f_email" type="email" placeholder="name@email.com" /></div>
+        <div class="fld"><label for="f_contact2">Second contact</label><input id="f_contact2" type="text" placeholder="Co-host or family contact" /></div>
+        <div class="fld"><label for="f_star">Star of the day</label><input id="f_star" type="text" placeholder="Guest of honour" /></div>
+
+        <div class="sec-title">② Event details</div>
+        <div class="fld"><label for="f_date">Event date *</label><input id="f_date" type="date" /></div>
+        <div class="fld">
+          <label for="f_time">Time window</label>
+          <input id="f_time" type="text" placeholder="3:00 PM – 9:00 PM" />
+          <div class="quickchips" data-target="f_time">
+            <span class="qc">3–9 PM</span><span class="qc">4–10 PM</span><span class="qc">5–11 PM</span><span class="qc">All day</span>
+          </div>
+        </div>
+        <div class="fld">
+          <label for="f_eventtype">Event type</label>
+          <select id="f_eventtype">
+            <option value=""></option>
+            <option>Graduation</option>
+            <option>Wedding / Melis</option>
+            <option>Religious ceremony</option>
+            <option>Birthday</option>
+            <option>Baby shower</option>
+            <option>Cultural celebration</option>
+            <option>Anniversary</option>
+            <option>Corporate / private party</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="fld"><label for="f_guests">Guests (approx.)</label><input id="f_guests" type="number" min="0" step="5" placeholder="120" /></div>
+        <div class="fld full">
+          <label for="f_venue">Venue / address</label>
+          <input id="f_venue" type="text" list="dl_venues" placeholder="1030 Forest Glen Rd, Silver Spring, MD" autocomplete="off" />
+        </div>
+        <div class="fld full">
+          <label for="f_source">How did they find you?</label>
+          <select id="f_source">
+            <option value=""></option>
+            <option>Repeat client</option>
+            <option>Referral / word of mouth</option>
+            <option>djzemaw.com</option>
+            <option>Instagram</option>
+            <option>TikTok</option>
+            <option>Facebook</option>
+            <option>Walk-in / other</option>
+          </select>
+        </div>
+
+        <div class="sec-title">③ Music &amp; equipment</div>
+        <div class="fld full">
+          <label for="f_genres">Style / music requests</label>
+          <input id="f_genres" type="text" placeholder="Religious, Cultural, Amharic, Gurage, English" />
+          <div class="quickchips" data-target="f_genres" id="genreChips"></div>
+        </div>
+        <div class="fld">
+          <label for="f_equip">Equipment</label>
+          <select id="f_equip">
+            <option value=""></option>
+            <option>Full DJ</option>
+            <option>DJ + lights</option>
+            <option>MC + DJ</option>
+            <option>Sound system provided by venue</option>
+            <option>Ceremony sound only</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label for="f_status">Status</label>
+          <select id="f_status"><option>Booked</option><option>Waiting</option><option>Done</option><option>Canceled</option></select>
+        </div>
+
+        <div class="sec-title">④ Payment</div>
+        <div class="fld"><label for="f_fee">Total fee ($)</label><input id="f_fee" type="number" min="0" step="5" /></div>
+        <div class="fld"><label for="f_advance">Advance paid ($)</label><input id="f_advance" type="number" min="0" step="5" /></div>
+        <div class="fld"><label for="f_tip">Tip ($)</label><input id="f_tip" type="number" min="0" step="5" /></div>
+        <div class="fld"><label>&nbsp;</label><button class="btn sm" id="btnPayFull" type="button" style="width:100%;justify-content:center">Mark fully paid</button></div>
+        <div class="calc">
+          <div><span>Balance due</span><b id="calcBal">$0</b></div>
+          <div><span>Collected</span><b id="calcColl">$0</b></div>
+          <div><span>Total w/ tip</span><b id="calcTot">$0</b></div>
+        </div>
+
+        <div class="sec-title">⑤ Notes</div>
+        <div class="fld full"><label for="f_notes">Notes for the day</label><textarea id="f_notes" placeholder="Order of service, what to play first, MC needs…"></textarea></div>
+        <div class="fld full"><label for="f_feedback">Client feedback</label><textarea id="f_feedback" placeholder="What they said after the event…"></textarea></div>
+      </div>
+    </div>
+    <footer>
+      <button class="btn danger sm" id="btnDelete" type="button">Delete</button>
+      <button class="btn sm ghost" id="btnInvoice" type="button">Print invoice</button>
+      <div class="spacer"></div>
+      <button class="btn sm" id="btnSaveNew" type="button">Save &amp; add another</button>
+      <button class="btn primary" id="btnSave" type="button">Save booking</button>
+    </footer>
+  </div>
+</div>
+
+<datalist id="dl_clients"></datalist>
+<datalist id="dl_venues"></datalist>
+
+<div id="toast"></div>
+
+<div id="invoice"></div>
+
+<input type="file" id="fileInput" accept="application/json,.json" class="hidden" />
+<script>
+(function () {
+  "use strict";
+
+  const BIZ = {
+    name: "DJ Zemaw",
+    phone: "202-352-7923",
+    tel: "+12023527923",
+    site: "https://djzemaw.com",
+    email: "djzemaw@gmail.com"
+  };
+
+  /* ------------------------------------------------------------------
+     Privacy note: this page ships with NO customer data inside it.
+     The repo is public on GitHub Pages, so a baked-in book would expose
+     every client name and phone number. Data arrives one of two ways:
+       1. Restore a Backup JSON exported from the earlier DJ Zemaw file
+       2. Enter it here (or load the demo to try the app out)
+     ------------------------------------------------------------------ */
+  const SEED = [];
+
+  /* fictional demo records — safe to be public, 555 numbers are reserved */
+  const DEMO = [
+    { id:"d1", date:"2026-09-12", time:"3:00 – 9:00 PM", client:"Sample Client (Demo)", phone:"202-555-0143",
+      email:"demo@example.com", contact2:"", star:"Guest of Honour", eventType:"Graduation", guests:120,
+      source:"Referral / word of mouth", venue:"1234 Demo Hall Rd, Silver Spring, MD",
+      genres:["Graduation","Religious","Amharic","Gurage"],
+      equip:"Full DJ", fee:650, advance:250, tip:50, status:"Done",
+      notes:"Demo record: religious songs first, then cultural. This is example data — delete it.",
+      feedback:"Demo record: happy client, tipped $50." },
+    { id:"d2", date:"2027-02-20", time:"4:00 – 10:00 PM", client:"Demo Wedding Client", phone:"202-555-0117",
+      email:"", contact2:"Co-host 202-555-0118", star:"Bride & Groom", eventType:"Wedding / Melis", guests:220,
+      source:"djzemaw.com", venue:"Grand Demo Ballroom, Woodbridge, VA",
+      genres:["Wedding","Melis","Guragegna","Amharic","Oromo"],
+      equip:"DJ + lights", fee:900, advance:300, tip:0, status:"Booked",
+      notes:"Demo record: guragegna heavy, melis programme.",
+      feedback:"" },
+    { id:"d3", date:"2027-03-06", time:"5:00 – 11:00 PM", client:"Demo Birthday Client", phone:"202-555-0192",
+      email:"", contact2:"", star:"Birthday star", eventType:"Birthday", guests:80,
+      source:"Instagram", venue:"", genres:["English","Open format"],
+      equip:"Full DJ", fee:500, advance:0, tip:0, status:"Waiting",
+      notes:"Demo record: time not confirmed — follow up and take a deposit.", feedback:"" },
+    { id:"d4", date:"2026-10-03", time:"2:00 PM", client:"Demo Cancelled Client", phone:"202-555-0166",
+      email:"", contact2:"", star:"", eventType:"Baby shower", guests:60,
+      source:"Repeat client", venue:"", genres:["Religious","Mezmur"],
+      equip:"", fee:300, advance:0, tip:0, status:"Canceled",
+      notes:"Demo record: cancelled by the family.", feedback:"" }
+  ];
+
+  /* ---------- state ---------- */
+  const KEY = "djzemaw_bookings_v2";
+  let EVENTS = loadData();
+  let sortKey = "date", sortDir = 1;
+  let editingId = null;
+  let calRef = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  let calSelected = null;
+
+  function normalize(e) {
+    return {
+      id: e.id || "x" + Math.random().toString(36).slice(2),
+      date: e.date || "", time: e.time || "",
+      client: e.client || "", phone: e.phone || "", email: e.email || "",
+      contact2: e.contact2 || "", star: e.star || "",
+      eventType: e.eventType || "", guests: Number(e.guests) || 0, source: e.source || "",
+      venue: e.venue || "",
+      genres: Array.isArray(e.genres) ? e.genres : (e.genres ? String(e.genres).split(",").map(s => s.trim()).filter(Boolean) : []),
+      equip: e.equip || "",
+      fee: Number(e.fee) || 0, advance: Number(e.advance) || 0, tip: Number(e.tip) || 0,
+      status: e.status || "Booked",
+      notes: e.notes || "", feedback: e.feedback || "",
+      flag: e.flag || ""
+    };
+  }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      const list = Array.isArray(parsed) ? parsed : parsed.events;
+      if (Array.isArray(list) && list.length) return list.map(normalize);
+      return [];
+    } catch (err) { return []; }
+  }
+  function saveData() {
+    try { localStorage.setItem(KEY, JSON.stringify(EVENTS)); }
+    catch (err) { toast("Could not save locally — export a backup"); }
+  }
+
+  /* ---------- helpers ---------- */
+  const pad = n => String(n).padStart(2, "0");
+  function parseD(s) {
+    if (!s) return null;
+    const p = String(s).split("-").map(Number);
+    if (p.length < 3 || !p[0] || !p[1] || !p[2]) return null;
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+  function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function startOfToday() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  const TODAY = startOfToday();
+  function daysTo(ev) {
+    const d = parseD(ev.date); if (!d) return null;
+    return Math.round((d - TODAY) / 86400000);
+  }
+  function fmtShort(s) {
+    const d = parseD(s); if (!d) return "No date";
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+  function fmtFull(s) {
+    const d = parseD(s); if (!d) return "No date";
+    return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  }
+  function money(n) {
+    const v = Number(n) || 0;
+    const s = Math.abs(v % 1) > 0.001 ? v.toFixed(2) : String(Math.round(v));
+    return "$" + Number(s).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  }
+  function balanceOf(ev) { return Math.max(0, (Number(ev.fee) || 0) - (Number(ev.advance) || 0)); }
+  function totalOf(ev) { return (Number(ev.fee) || 0) + (Number(ev.tip) || 0); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function statusClass(s) {
+    const t = String(s || "").toLowerCase();
+    return t === "done" ? "done" : t === "waiting" ? "waiting" : t === "canceled" ? "canceled" : "booked";
+  }
+  function isLive(ev) { return ev.status !== "Canceled"; }
+  function eventLabel(e) {
+    if (e.eventType) return e.eventType;
+    const g = (e.genres || []).join(" ").toLowerCase();
+    if (g.includes("grad")) return "Graduation";
+    if (g.includes("wedding") || g.includes("melis")) return "Wedding / Melis";
+    if (g.includes("religious") || g.includes("mezmur")) return "Religious ceremony";
+    if (g.includes("birthday")) return "Birthday";
+    return "";
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg; el.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("on"), 2400);
+  }
+  /* ================= KPIs ================= */
+  function computeStats() {
+    const live = EVENTS.filter(isLive);
+    const done = live.filter(e => e.status === "Done");
+    const upcoming = live.filter(e => { const d = daysTo(e); return d !== null && d >= 0 && e.status !== "Done"; })
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const sum = (arr, f) => arr.reduce((a, e) => a + (Number(f(e)) || 0), 0);
+    const booked = sum(live, totalOf);
+    const collected = sum(live, e => (Number(e.advance) || 0) + (Number(e.tip) || 0));
+    const outstanding = sum(live, balanceOf);
+    const tips = sum(live, e => e.tip);
+    const avg = done.length ? sum(done, e => Number(e.fee) || 0) / done.length : 0;
+    return { live, done, upcoming, booked, collected, outstanding, tips, avg, next: upcoming[0] || null };
+  }
+
+  function renderKpis() {
+    const s = computeStats();
+    const next = s.next;
+    let nextTxt = "Nothing scheduled";
+    if (next) {
+      const d = daysTo(next);
+      nextTxt = d === 0 ? "Today · " + esc(next.client) : "in " + d + " day" + (d === 1 ? "" : "s") + " · " + esc(next.client);
+    }
+    const cards = [
+      { c: "c1", lbl: "Total booked value", val: money(s.booked), sub: s.live.length + " live bookings · incl. tips" },
+      { c: "c2", lbl: "Collected so far", val: money(s.collected), sub: "advances + tips received" },
+      { c: "c3", lbl: "Still to collect", val: money(s.outstanding), sub: "open balances on the books" },
+      { c: "c4", lbl: "Completed gigs", val: String(s.done.length), sub: "avg fee " + money(s.avg) },
+      { c: "c5", lbl: "Tips earned", val: money(s.tips), sub: "from happy clients" },
+      { c: "c6", lbl: "Next event", val: next ? fmtShort(next.date) : "—", sub: nextTxt }
+    ];
+    document.getElementById("kpis").innerHTML = cards.map(k =>
+      `<div class="kpi ${k.c}"><div class="lbl">${k.lbl}</div><div class="val">${k.val}</div><div class="sub">${k.sub}</div></div>`
+    ).join("");
+  }
+
+  /* ================= monthly chart ================= */
+  function renderMonthlyChart() {
+    const map = new Map();
+    EVENTS.filter(isLive).forEach(e => {
+      if (!e.date) return;
+      const k = e.date.slice(0, 7);
+      const cur = map.get(k) || { total: 0, upcoming: 0 };
+      const amt = totalOf(e);
+      cur.total += amt;
+      if (e.status !== "Done") cur.upcoming += amt;
+      map.set(k, cur);
+    });
+    const keys = Array.from(map.keys()).sort();
+    if (!keys.length) {
+      document.getElementById("chartMonthly").innerHTML = '<p class="empty">No bookings yet — add one to see the chart.</p>';
+      return;
+    }
+    const max = Math.max(...keys.map(k => map.get(k).total), 1);
+    const W = 560, H = 176, padL = 6, padB = 26, padT = 16;
+    const bw = (W - padL * 2) / keys.length;
+    let bars = "", labels = "", grid = "";
+    for (let g = 1; g <= 3; g++) {
+      const y = padT + (H - padT - padB) * (1 - g / 3);
+      grid += `<line x1="${padL}" x2="${W - padL}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.06)" stroke-dasharray="2 4"/>`;
+    }
+    keys.forEach((k, i) => {
+      const d = map.get(k);
+      const hDone = (H - padT - padB) * ((d.total - d.upcoming) / max);
+      const hUp = (H - padT - padB) * (d.upcoming / max);
+      const x = padL + i * bw + bw * 0.18;
+      const w = bw * 0.64;
+      const baseY = H - padB;
+      if (d.total - d.upcoming > 0)
+        bars += `<rect class="bar" x="${x.toFixed(1)}" y="${(baseY - hDone).toFixed(1)}" width="${w.toFixed(1)}" height="${hDone.toFixed(1)}" rx="3" fill="url(#gA)"><title>${k}: ${money(d.total - d.upcoming)}</title></rect>`;
+      if (d.upcoming > 0)
+        bars += `<rect class="bar" x="${x.toFixed(1)}" y="${(baseY - hDone - hUp).toFixed(1)}" width="${w.toFixed(1)}" height="${hUp.toFixed(1)}" rx="3" fill="#00e5ff" opacity=".85"><title>${k}: ${money(d.upcoming)} pending</title></rect>`;
+      const mon = new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, 1)
+        .toLocaleDateString("en-US", { month: "short" });
+      labels += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9.5" fill="#7a6d97" font-family="ui-monospace,monospace">${mon}</text>`;
+      if (keys.length <= 13 || i % 2 === 0)
+        labels += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 18}" text-anchor="middle" font-size="8" fill="#4d4266" font-family="ui-monospace,monospace">${k.slice(2, 4)}</text>`;
+    });
+    document.getElementById("chartMonthly").innerHTML =
+      `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenue by month">
+        <defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#c26bff"/><stop offset="100%" stop-color="#7a2bff" stop-opacity=".55"/>
+        </linearGradient></defs>
+        ${grid}${bars}${labels}
+      </svg>`;
+  }
+
+  /* ================= status chart ================= */
+  function renderStatusChart() {
+    const order = ["Done", "Booked", "Waiting", "Canceled"];
+    const colors = { Done: "#2ee6a8", Booked: "#00e5ff", Waiting: "#ffc94a", Canceled: "#ff5d73" };
+    const counts = order.map(s => ({ s, n: EVENTS.filter(e => e.status === s).length }));
+    const max = Math.max(...counts.map(c => c.n), 1);
+    const W = 300, rowH = 34, H = counts.length * rowH + 8;
+    let out = "";
+    counts.forEach((c, i) => {
+      const y = i * rowH + 6;
+      const w = Math.max(3, (W - 74) * (c.n / max));
+      out += `<text x="0" y="${y + 13}" font-size="10.5" fill="#a294c2" font-weight="700">${c.s}</text>
+        <rect x="70" y="${y + 4}" width="${W - 74}" height="13" rx="6.5" fill="rgba(255,255,255,.05)"/>
+        <rect class="bar" x="70" y="${y + 4}" width="${w}" height="13" rx="6.5" fill="${colors[c.s]}" opacity=".9"/>
+        <text x="${W - 2}" y="${y + 13}" text-anchor="end" font-size="10.5" fill="#f4efff" font-family="ui-monospace,monospace" font-weight="700">${c.n}</text>`;
+    });
+    document.getElementById("chartStatus").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}">${out}</svg>`;
+    document.getElementById("legendStatus").innerHTML = `<span>${EVENTS.length} records total</span>`;
+  }
+
+  /* ================= genre cloud ================= */
+  function renderTagCloud() {
+    const m = new Map();
+    EVENTS.filter(isLive).forEach(e => (e.genres || []).forEach(g => {
+      const k = String(g).trim(); if (!k) return;
+      m.set(k, (m.get(k) || 0) + 1);
+    }));
+    const items = Array.from(m.entries()).sort((a, b) => b[1] - a[1]).slice(0, 14);
+    document.getElementById("tagCloud").innerHTML = items.length
+      ? items.map(([g, n]) => `<span class="tag">${esc(g)}<b>${n}</b></span>`).join("")
+      : '<p class="empty">No styles recorded yet</p>';
+  }
+
+  /* ================= needs attention ================= */
+  function buildAttention() {
+    const items = [];
+    EVENTS.forEach(e => {
+      const d = daysTo(e);
+      if (e.flag) items.push({ sev: "warn", ic: "!", title: e.client + " — details need confirming", meta: e.flag, id: e.id });
+      if (d !== null && d < 0 && (e.status === "Booked" || e.status === "Waiting")) {
+        items.push({ sev: "bad", ic: "!", title: e.client + " — still marked " + e.status, meta: "Event was " + fmtShort(e.date) + " (" + Math.abs(d) + " days ago). Mark it Done or Canceled.", id: e.id });
+      }
+      const bal = balanceOf(e);
+      if (bal > 0 && e.status === "Done")
+        items.push({ sev: "bad", ic: "$", title: money(bal) + " unpaid — " + e.client, meta: "Completed " + fmtShort(e.date) + ". Chase the balance.", id: e.id });
+      else if (bal > 0 && d !== null && d >= 0 && e.status === "Booked")
+        items.push({ sev: "info", ic: "$", title: money(bal) + " due — " + e.client, meta: "Balance before " + fmtShort(e.date), id: e.id });
+      else if (bal > 0 && e.status === "Waiting")
+        items.push({ sev: "warn", ic: "?", title: "Unconfirmed — " + e.client, meta: money(bal) + " open on a waiting booking. Send the contract + deposit request.", id: e.id });
+      if (!e.phone && !e.email && e.status !== "Canceled" && e.client)
+        items.push({ sev: "info", ic: "☎", title: "No contact details for " + e.client, meta: "Add a phone or email so you can reach them on the day", id: e.id });
+      if (!e.fee && e.status !== "Canceled")
+        items.push({ sev: "warn", ic: "$", title: "No fee set — " + (e.client || "unnamed booking"), meta: fmtShort(e.date) + " has no agreed price", id: e.id });
+    });
+    const rank = { bad: 0, warn: 1, info: 2 };
+    items.sort((a, b) => rank[a.sev] - rank[b.sev]);
+    return items;
+  }
+
+  function renderAttention() {
+    const box = document.getElementById("attention");
+    if (!EVENTS.length) {
+      box.innerHTML = '<div class="empty">Nothing to track yet. Add your first booking.</div>';
+      return;
+    }
+    const items = buildAttention().slice(0, 14);
+    if (!items.length) {
+      box.innerHTML = '<div class="empty">🎉 Nothing needs chasing. Every booking is closed out and paid.</div>';
+      return;
+    }
+    box.innerHTML = items.map(i =>
+      `<div class="attn-item" data-open="${i.id}">
+        <div class="ic ${i.sev}">${i.ic}</div>
+        <div style="min-width:0">
+          <div class="t">${esc(i.title)}</div>
+          <div class="m">${esc(i.meta)}</div>
+        </div>
+      </div>`).join("");
+  }
+
+  /* ================= next up ================= */
+  function renderNextUp() {
+    const up = EVENTS.filter(e => { const d = daysTo(e); return e.status !== "Canceled" && d !== null && d >= 0; })
+      .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+    const box = document.getElementById("nextUp");
+    if (!up.length) { box.innerHTML = '<p class="empty">No upcoming events.</p>'; return; }
+    box.innerHTML = up.map(e => {
+      const d = daysTo(e);
+      return `<div class="attn-item" data-open="${e.id}" style="margin-bottom:8px">
+        <div class="ic good">${d === 0 ? "★" : d}</div>
+        <div style="min-width:0">
+          <div class="t">${esc(e.client || "Unnamed")}</div>
+          <div class="m">${fmtFull(e.date)}${e.time ? " · " + esc(e.time) : ""} · <span class="pill ${statusClass(e.status)}" style="font-size:9.5px;padding:2px 6px">${esc(e.status)}</span></div>
+          <div class="m">${e.venue ? esc(e.venue) + " · " : ""}${Number(e.fee) ? money(balanceOf(e)) + " balance" : "fee + venue to confirm"}</div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  /* ================= tables ================= */
+  function balLabel(e) {
+    if (!Number(e.fee) && !Number(e.advance)) return "—";
+    return balanceOf(e) > 0 ? money(balanceOf(e)) : "paid";
+  }
+
+  function renderRecent() {
+    const dist = e => { const d = daysTo(e); return d === null ? 1e9 : Math.abs(d); };
+    const rows = EVENTS.slice().sort((a, b) => dist(a) - dist(b)).slice(0, 8);
+    document.getElementById("recentBody").innerHTML = rows.length ? rows.map(e => {
+      const lbl = eventLabel(e);
+      return `<tr data-open="${e.id}">
+        <td class="date">${fmtShort(e.date)}<small>${(e.date || "").slice(0, 4)}</small></td>
+        <td class="client">${esc(e.client || "Unnamed")}${e.phone ? `<small>${esc(e.phone)}</small>` : ""}</td>
+        <td>${lbl ? `<span class="evtag">${esc(lbl)}</span>` : '<span class="evtag none">—</span>'}</td>
+        <td class="money">${money(totalOf(e))}</td>
+        <td class="money ${balanceOf(e) > 0 ? "neg" : "zero"}">${balLabel(e)}</td>
+        <td><span class="pill ${statusClass(e.status)}">${esc(e.status || "—")}</span></td>
+      </tr>`;
+    }).join("") : '<tr><td colspan="6"><div class="empty">No bookings yet — add your first one above.</div></td></tr>';
+  }
+
+  function filteredEvents() {
+    const q = document.getElementById("q").value.trim().toLowerCase();
+    const st = document.getElementById("fStatus").value;
+    const win = document.getElementById("fWindow").value;
+    let rows = EVENTS.filter(e => {
+      if (st && e.status !== st) return false;
+      const d = daysTo(e);
+      if (win === "upcoming" && !(d !== null && d >= 0 && e.status !== "Done")) return false;
+      if (win === "past" && !(d !== null && d < 0)) return false;
+      if (win === "unpaid" && !(balanceOf(e) > 0 && e.status !== "Canceled")) return false;
+      if (q) {
+        const hay = [e.client, e.phone, e.email, e.contact2, e.venue, e.star, e.equip, e.notes, e.feedback,
+          e.time, e.status, e.eventType, e.source, (e.genres || []).join(" ")].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const val = e => {
+      switch (sortKey) {
+        case "fee": return Number(e.fee) || 0;
+        case "advance": return Number(e.advance) || 0;
+        case "balance": return balanceOf(e);
+        case "client": return (e.client || "").toLowerCase();
+        case "venue": return (e.venue || "").toLowerCase();
+        case "status": return (e.status || "").toLowerCase();
+        case "equipment": return (e.equip || "").toLowerCase();
+        case "eventType": return eventLabel(e).toLowerCase();
+        default: return e.date || "";
+      }
+    };
+    rows.sort((a, b) => {
+      const x = val(a), y = val(b);
+      return x < y ? -1 * sortDir : x > y ? 1 * sortDir : 0;
+    });
+    return rows;
+  }
+
+  function renderEvents() {
+    const rows = filteredEvents();
+    document.getElementById("eventsBody").innerHTML = rows.length ? rows.map(e => {
+      const d = daysTo(e);
+      const overdue = d !== null && d < 0 && (e.status === "Booked" || e.status === "Waiting");
+      const lbl = eventLabel(e);
+      return `<tr data-open="${e.id}">
+        <td class="date">${fmtShort(e.date)}<small>${(e.date || "").slice(0, 4)}${e.time ? " · " + esc(e.time) : ""}${overdue ? " · ⚠ past" : ""}</small></td>
+        <td class="client">${esc(e.client || "Unnamed")}${e.star ? `<small>★ ${esc(e.star)}</small>` : ""}${e.phone ? `<small>${esc(e.phone)}</small>` : e.email ? `<small>${esc(e.email)}</small>` : ""}</td>
+        <td>${lbl ? `<span class="evtag">${esc(lbl)}</span>` : '<span class="evtag none">—</span>'}</td>
+        <td style="max-width:170px">${esc(e.venue || "—")}</td>
+        <td style="max-width:145px">${e.equip ? `<span class="mini-tags"><span>${esc(e.equip)}</span></span>` : "—"}</td>
+        <td class="money">${money(totalOf(e))}</td>
+        <td class="money ${e.advance ? "" : "zero"}">${money(e.advance)}</td>
+        <td class="money ${balanceOf(e) > 0 ? "neg" : "zero"}">${balLabel(e)}</td>
+        <td><span class="pill ${statusClass(e.status)}">${esc(e.status || "—")}</span></td>
+      </tr>`;
+    }).join("") : '<tr><td colspan="9"><div class="empty">No bookings yet. Use ＋ New booking, or load the demo data to try it out.</div></td></tr>';
+    document.getElementById("countLine").textContent = EVENTS.length
+      ? rows.length + " of " + EVENTS.length + " bookings · balance shown " + money(rows.reduce((a, e) => a + balanceOf(e), 0))
+      : "";
+  }
+
+  /* ================= calendar ================= */
+  function renderCalendar() {
+    const y = calRef.getFullYear(), m = calRef.getMonth();
+    document.getElementById("calMonth").textContent =
+      calRef.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const first = new Date(y, m, 1);
+    const startDow = first.getDay();
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const prevDays = new Date(y, m, 0).getDate();
+    const byDate = new Map();
+    EVENTS.forEach(e => {
+      if (!e.date) return;
+      const arr = byDate.get(e.date) || [];
+      arr.push(e); byDate.set(e.date, arr);
+    });
+    let html = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+      .map(d => `<div class="dow">${d}</div>`).join("");
+    const totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
+    for (let i = 0; i < totalCells; i++) {
+      const dayNum = i - startDow + 1;
+      let dd, cls = "day";
+      if (dayNum < 1) { dd = new Date(y, m - 1, prevDays + dayNum); cls += " out"; }
+      else if (dayNum > daysInMonth) { dd = new Date(y, m + 1, dayNum - daysInMonth); cls += " out"; }
+      else dd = new Date(y, m, dayNum);
+      const key = iso(dd);
+      if (key === iso(TODAY)) cls += " today";
+      const evs = byDate.get(key) || [];
+      let inner = `<div class="n">${dd.getDate()}</div>`;
+      if (evs.length) {
+        cls += " has";
+        if (evs.every(e => e.status === "Done")) cls += " done";
+        inner += `<div class="ev">${esc(evs[0].client || "Event")}</div>`;
+        if (evs.length > 1) inner += `<div class="cnt">+${evs.length - 1}</div>`;
+      }
+      html += `<div class="${cls}" data-day="${key}">${inner}</div>`;
+    }
+    document.getElementById("cal").innerHTML = html;
+    renderCalDay();
+  }
+
+  function renderCalDay() {
+    const key = calSelected;
+    const list = document.getElementById("calDayList");
+    const title = document.getElementById("calDayTitle");
+    if (!key) {
+      title.textContent = "Select a day";
+      list.innerHTML = '<p class="hint" style="margin:0">Click any day, then use “Book this day” to add a customer.</p>';
+      return;
+    }
+    const evs = EVENTS.filter(e => e.date === key).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+    title.textContent = fmtFull(key) + (evs.length ? " · " + evs.length + " event" + (evs.length > 1 ? "s" : "") : "");
+    list.innerHTML = evs.length ? evs.map(e => `
+      <div class="attn-item" data-open="${e.id}" style="margin-bottom:8px">
+        <div class="ic info">♪</div>
+        <div style="min-width:0">
+          <div class="t">${esc(e.client || "Unnamed")} <span class="pill ${statusClass(e.status)}" style="font-size:9.5px;padding:2px 6px">${esc(e.status)}</span></div>
+          <div class="m">${e.time ? esc(e.time) + " · " : ""}${e.venue ? esc(e.venue) + " · " : ""}${money(totalOf(e))}</div>
+        </div>
+      </div>`).join("")
+      : '<p class="hint" style="margin:0">Free — a good day to take a booking.</p>';
+  }
+
+  /* ================= clients ================= */
+  function renderClients() {
+    const q = (document.getElementById("qclient").value || "").trim().toLowerCase();
+    const map = new Map();
+    EVENTS.forEach(e => {
+      const name = (e.client || "Unnamed").trim();
+      const k = name.toLowerCase();
+      let c = map.get(k);
+      if (!c) { c = { name, phone: "", email: "", gigs: 0, ltv: 0, out: 0, last: "" }; map.set(k, c); }
+      c.gigs++;
+      if (e.status !== "Canceled") c.ltv += totalOf(e);
+      if (e.status !== "Canceled") c.out += balanceOf(e);
+      if (e.phone && !c.phone) c.phone = e.phone;
+      if (e.email && !c.email) c.email = e.email;
+      if ((e.date || "") > c.last) c.last = e.date || "";
+    });
+    let rows = Array.from(map.values()).sort((a, b) => b.ltv - a.ltv || b.gigs - a.gigs);
+    if (q) rows = rows.filter(c => (c.name + " " + c.phone + " " + c.email).toLowerCase().includes(q));
+    document.getElementById("clientsBody").innerHTML = rows.length ? rows.map(c => {
+      const tel = c.phone.replace(/[^0-9+]/g, "");
+      return `<tr>
+        <td class="client">${esc(c.name)}</td>
+        <td class="money">${c.phone ? `<a href="tel:${esc(tel)}" style="color:#7ce7ff;text-decoration:none">${esc(c.phone)}</a>` : '<span style="color:#7a6d97">—</span>'}</td>
+        <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${c.email ? `<a href="mailto:${esc(c.email)}" style="color:#7ce7ff;text-decoration:none">${esc(c.email)}</a>` : '<span style="color:#7a6d97">—</span>'}</td>
+        <td class="money">${c.gigs}</td>
+        <td class="money">${money(c.ltv)}</td>
+        <td class="money ${c.out > 0 ? "neg" : "zero"}">${c.out > 0 ? money(c.out) : "—"}</td>
+        <td class="date">${c.last ? fmtShort(c.last) + "<small>" + c.last.slice(0, 4) + "</small>" : "—"}</td>
+      </tr>`;
+    }).join("") : '<tr><td colspan="7"><div class="empty">No clients yet.</div></td></tr>';
+  }
+
+  /* ================= datalists ================= */
+  function renderDatalists() {
+    const clients = new Map();
+    EVENTS.forEach(e => {
+      const n = (e.client || "").trim();
+      if (n) clients.set(n.toLowerCase(), n);
+    });
+    document.getElementById("dl_clients").innerHTML =
+      Array.from(clients.values()).sort().map(n => `<option value="${esc(n)}"></option>`).join("");
+    const venues = new Set();
+    EVENTS.forEach(e => { if (e.venue) venues.add(e.venue.trim()); });
+    document.getElementById("dl_venues").innerHTML =
+      Array.from(venues).sort().map(v => `<option value="${esc(v)}"></option>`).join("");
+  }
+
+  /* ================= modal / form ================= */
+  const F = id => document.getElementById(id);
+  const overlay = F("overlay");
+  const GENRE_SUGGESTIONS = ["Religious", "Cultural", "Amharic", "English", "Gurage", "Oromo", "Tigrinya", "Gojam", "Gondar", "Eskista", "Melis", "Wedding", "Mezmur", "Open format"];
+
+  function buildGenreChips() {
+    F("genreChips").innerHTML = GENRE_SUGGESTIONS.map(g => `<span class="qc" data-genre="${g}">${g}</span>`).join("");
+  }
+  function syncGenreChips() {
+    const cur = F("f_genres").value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+    document.querySelectorAll("#genreChips .qc").forEach(c => {
+      c.classList.toggle("on", cur.includes(c.dataset.genre.toLowerCase()));
+    });
+  }
+
+  function openEditor(ev, presetDate) {
+    editingId = ev ? ev.id : null;
+    F("modalTitle").textContent = ev ? "Edit booking — " + (ev.client || "customer") : "New booking — customer information";
+    F("btnDelete").style.display = ev ? "" : "none";
+    F("btnInvoice").style.display = ev ? "" : "none";
+    F("f_date").value = ev ? ev.date || "" : (presetDate || iso(TODAY));
+    F("f_time").value = ev ? ev.time || "" : "";
+    F("f_client").value = ev ? ev.client || "" : "";
+    F("f_phone").value = ev ? ev.phone || "" : "";
+    F("f_email").value = ev ? ev.email || "" : "";
+    F("f_contact2").value = ev ? ev.contact2 || "" : "";
+    F("f_star").value = ev ? ev.star || "" : "";
+    F("f_venue").value = ev ? ev.venue || "" : "";
+    const etSel = F("f_eventtype");
+    const etVal = ev ? ev.eventType || "" : "";
+    if (etVal && !Array.from(etSel.options).some(o => o.value === etVal)) {
+      const o = document.createElement("option"); o.value = etVal; o.textContent = etVal; etSel.appendChild(o);
+    }
+    etSel.value = etVal;
+    F("f_guests").value = ev && ev.guests ? ev.guests : "";
+    const srcSel = F("f_source");
+    const srcVal = ev ? ev.source || "" : "";
+    if (srcVal && !Array.from(srcSel.options).some(o => o.value === srcVal)) {
+      const o = document.createElement("option"); o.value = srcVal; o.textContent = srcVal; srcSel.appendChild(o);
+    }
+    srcSel.value = srcVal;
+    F("f_genres").value = ev ? (ev.genres || []).join(", ") : "";
+    const eqSel = F("f_equip");
+    const eqVal = ev ? ev.equip || "" : "";
+    if (eqVal && !Array.from(eqSel.options).some(o => o.value === eqVal)) {
+      const o = document.createElement("option"); o.value = eqVal; o.textContent = eqVal; eqSel.appendChild(o);
+    }
+    eqSel.value = eqVal;
+    F("f_status").value = ev ? ev.status || "Booked" : "Booked";
+    F("f_fee").value = ev && ev.fee ? ev.fee : "";
+    F("f_advance").value = ev && ev.advance ? ev.advance : "";
+    F("f_tip").value = ev && ev.tip ? ev.tip : "";
+    F("f_notes").value = ev ? ev.notes || "" : "";
+    F("f_feedback").value = ev ? ev.feedback || "" : "";
+    F("repeatHint").textContent = "";
+    syncGenreChips();
+    updateCalc();
+    overlay.classList.add("on");
+    document.body.style.overflow = "hidden";
+    setTimeout(() => F("f_client").focus(), 60);
+  }
+
+  function closeEditor() {
+    overlay.classList.remove("on");
+    document.body.style.overflow = "";
+    editingId = null;
+  }
+
+  function updateCalc() {
+    const fee = Number(F("f_fee").value) || 0;
+    const adv = Number(F("f_advance").value) || 0;
+    const tip = Number(F("f_tip").value) || 0;
+    F("calcBal").textContent = money(Math.max(0, fee - adv));
+    F("calcColl").textContent = money(adv + tip);
+    F("calcTot").textContent = money(fee + tip);
+  }
+
+  function handleClientTyped() {
+    const name = F("f_client").value.trim().toLowerCase();
+    const hint = F("repeatHint");
+    if (editingId || !name) { hint.textContent = ""; return; }
+    const prior = EVENTS.filter(e => (e.client || "").trim().toLowerCase() === name)
+      .sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0];
+    if (!prior) { hint.textContent = ""; return; }
+    const filled = [];
+    if (!F("f_phone").value && prior.phone) { F("f_phone").value = prior.phone; filled.push("phone"); }
+    if (!F("f_email").value && prior.email) { F("f_email").value = prior.email; filled.push("email"); }
+    if (!F("f_venue").value && prior.venue) { F("f_venue").value = prior.venue; filled.push("venue"); }
+    if (!F("f_equip").value && prior.equip) { F("f_equip").value = prior.equip; filled.push("equipment"); }
+    if (!F("f_genres").value && (prior.genres || []).length) {
+      F("f_genres").value = prior.genres.join(", "); filled.push("music"); syncGenreChips();
+    }
+    if (!F("f_fee").value && prior.fee) { F("f_fee").value = prior.fee; filled.push("last fee"); updateCalc(); }
+    hint.textContent = filled.length
+      ? "↺ Repeat customer — filled in " + filled.join(", ") + " from " + fmtShort(prior.date) + ". Edit anything that changed."
+      : "↺ Repeat customer on file from " + fmtShort(prior.date) + ".";
+  }
+
+  function saveBooking(keepOpen) {
+    const date = F("f_date").value;
+    const client = F("f_client").value.trim();
+    if (!date) { toast("Add an event date first"); F("f_date").focus(); return; }
+    if (!client) { toast("Add the customer's name"); F("f_client").focus(); return; }
+    const data = {
+      date, client,
+      time: F("f_time").value.trim(),
+      phone: F("f_phone").value.trim(),
+      email: F("f_email").value.trim(),
+      contact2: F("f_contact2").value.trim(),
+      star: F("f_star").value.trim(),
+      eventType: F("f_eventtype").value,
+      guests: Number(F("f_guests").value) || 0,
+      source: F("f_source").value,
+      venue: F("f_venue").value.trim(),
+      genres: F("f_genres").value.split(",").map(s => s.trim()).filter(Boolean),
+      equip: F("f_equip").value,
+      status: F("f_status").value,
+      fee: Number(F("f_fee").value) || 0,
+      advance: Number(F("f_advance").value) || 0,
+      tip: Number(F("f_tip").value) || 0,
+      notes: F("f_notes").value.trim(),
+      feedback: F("f_feedback").value.trim(),
+      flag: ""
+    };
+    if (editingId) {
+      const i = EVENTS.findIndex(e => e.id === editingId);
+      if (i > -1) { data.id = editingId; EVENTS[i] = data; }
+      toast("Booking updated");
+    } else {
+      data.id = "n" + Date.now() + Math.floor(Math.random() * 1000);
+      EVENTS.push(data);
+      toast("Customer added");
+    }
+    saveData();
+    renderAll();
+    if (keepOpen) { openEditor(null, date); toast("Saved — ready for the next customer"); }
+    else closeEditor();
+  }
+
+  function deleteBooking() {
+    if (!editingId) return;
+    const ev = EVENTS.find(e => e.id === editingId);
+    if (!ev) return;
+    if (!confirm("Delete the booking for " + (ev.client || "this client") + " on " + fmtShort(ev.date) + "?\n\nThis cannot be undone.")) return;
+    EVENTS = EVENTS.filter(e => e.id !== editingId);
+    saveData(); closeEditor(); renderAll(); toast("Booking deleted");
+  }
+
+  /* ================= invoice ================= */
+  function printInvoice() {
+    if (!editingId) return;
+    const e = EVENTS.find(x => x.id === editingId);
+    if (!e) return;
+    F("invoice").innerHTML = `
+      <h1>${BIZ.name}</h1>
+      <div class="inv-meta">${BIZ.site} &nbsp;·&nbsp; ${BIZ.phone} &nbsp;·&nbsp; ${BIZ.email}</div>
+      <div style="display:flex;justify-content:space-between;border-top:2px solid #111;padding-top:10px">
+        <div><b>INVOICE</b><br />Issued ${new Date().toLocaleDateString("en-US")}</div>
+        <div style="text-align:right"><b>Event date</b><br />${fmtFull(e.date)}${e.time ? " · " + esc(e.time) : ""}</div>
+      </div>
+      <table>
+        <tr><th style="width:34%">Billed to</th><td>${esc(e.client || "")}${e.star ? "<br /><span style='color:#666'>Star of the day: " + esc(e.star) + "</span>" : ""}${e.phone ? "<br />" + esc(e.phone) : ""}${e.email ? "<br />" + esc(e.email) : ""}</td></tr>
+        <tr><th>Event</th><td>${esc(eventLabel(e) || "Private event")}${e.guests ? " · approx. " + e.guests + " guests" : ""}</td></tr>
+        <tr><th>Venue</th><td>${esc(e.venue || "To be confirmed")}</td></tr>
+        <tr><th>Music direction</th><td>${esc((e.genres || []).join(", ") || "—")}</td></tr>
+      </table>
+      <table>
+        <tr><th>Description</th><th style="text-align:right">Amount</th></tr>
+        <tr><td>DJ performance &amp; sound for event on ${fmtFull(e.date)}</td><td style="text-align:right">${money(e.fee)}</td></tr>
+        <tr><td>Advance received</td><td style="text-align:right">− ${money(e.advance)}</td></tr>
+        ${Number(e.tip) ? `<tr><td>Gratuity</td><td style="text-align:right">${money(e.tip)}</td></tr>` : ""}
+      </table>
+      <div class="tot">Balance due: ${money(balanceOf(e))}</div>
+      <div class="note">Thank you for booking ${BIZ.name}. Balance is payable on the day of the event. Questions? Call ${BIZ.phone}.</div>`;
+    window.print();
+  }
+
+  /* ================= wiring ================= */
+  function renderAll() {
+    renderKpis(); renderMonthlyChart(); renderStatusChart(); renderTagCloud();
+    renderAttention(); renderNextUp(); renderRecent(); renderEvents();
+    renderCalendar(); renderClients(); renderDatalists();
+    const fr = F("firstRun");
+    if (fr) fr.classList.toggle("hidden", EVENTS.length > 0);
+  }
+
+  function loadDemo() {
+    if (EVENTS.length && !confirm("Add the " + DEMO.length + " demo records to your existing " + EVENTS.length + " bookings?\n\nThey are clearly labelled and can be deleted one by one.")) return;
+    DEMO.forEach(d => EVENTS.push(normalize(Object.assign({}, d, { id: d.id + "-" + Date.now() }))));
+    saveData(); renderAll(); toast("Demo data loaded — delete it when you're done");
+  }
+
+  document.addEventListener("click", e => {
+    const tabBtn = e.target.closest("nav.tabs button");
+    if (tabBtn) {
+      document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b === tabBtn)));
+      ["overview", "events", "calendar", "clients"].forEach(t => {
+        F("tab-" + t).classList.toggle("hidden", t !== tabBtn.dataset.tab);
+      });
+      return;
+    }
+    const goto = e.target.closest("[data-goto]");
+    if (goto) { document.querySelector(`nav.tabs button[data-tab="${goto.dataset.goto}"]`).click(); return; }
+    const chip = e.target.closest(".qc[data-genre]");
+    if (chip) {
+      const g = chip.dataset.genre;
+      const cur = F("f_genres").value.split(",").map(s => s.trim()).filter(Boolean);
+      const idx = cur.findIndex(x => x.toLowerCase() === g.toLowerCase());
+      if (idx > -1) cur.splice(idx, 1); else cur.push(g);
+      F("f_genres").value = cur.join(", ");
+      syncGenreChips();
+      return;
+    }
+    const qc = e.target.closest(".quickchips[data-target] .qc:not([data-genre])");
+    if (qc) { F(qc.parentElement.dataset.target).value = qc.textContent.trim(); return; }
+    const open = e.target.closest("[data-open]");
+    if (open) {
+      const ev = EVENTS.find(x => x.id === open.dataset.open);
+      if (ev) openEditor(ev);
+      return;
+    }
+    const day = e.target.closest("[data-day]");
+    if (day) { calSelected = day.dataset.day; renderCalDay(); return; }
+    const sortTh = e.target.closest("th[data-sort]");
+    if (sortTh) {
+      const k = sortTh.dataset.sort;
+      if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = 1; }
+      renderEvents();
+    }
+  });
+
+  ["btnAdd", "btnAdd2", "btnAddTop"].forEach(id => {
+    const el = F(id); if (el) el.addEventListener("click", () => openEditor(null));
+  });
+  F("btnAddOnDay").addEventListener("click", () => openEditor(null, calSelected || undefined));
+  F("btnClose").addEventListener("click", closeEditor);
+  F("btnSave").addEventListener("click", () => saveBooking(false));
+  F("btnSaveNew").addEventListener("click", () => saveBooking(true));
+  F("btnDelete").addEventListener("click", deleteBooking);
+  F("btnInvoice").addEventListener("click", printInvoice);
+  F("btnPayFull").addEventListener("click", () => { F("f_advance").value = Number(F("f_fee").value) || 0; updateCalc(); });
+  overlay.addEventListener("click", e => { if (e.target === overlay) closeEditor(); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && overlay.classList.contains("on")) closeEditor();
+    if ((e.metaKey || e.ctrlKey) && e.key === "s" && overlay.classList.contains("on")) { e.preventDefault(); saveBooking(false); }
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && overlay.classList.contains("on")) { e.preventDefault(); saveBooking(true); }
+  });
+  ["f_fee", "f_advance", "f_tip"].forEach(id => F(id).addEventListener("input", updateCalc));
+  F("f_client").addEventListener("input", handleClientTyped);
+  F("f_client").addEventListener("change", handleClientTyped);
+  F("f_genres").addEventListener("input", syncGenreChips);
+
+  F("q").addEventListener("input", renderEvents);
+  F("fStatus").addEventListener("change", renderEvents);
+  F("fWindow").addEventListener("change", renderEvents);
+  F("qclient").addEventListener("input", renderClients);
+
+  F("calPrev").addEventListener("click", () => { calRef = new Date(calRef.getFullYear(), calRef.getMonth() - 1, 1); renderCalendar(); });
+  F("calNext").addEventListener("click", () => { calRef = new Date(calRef.getFullYear(), calRef.getMonth() + 1, 1); renderCalendar(); });
+  F("calToday").addEventListener("click", () => {
+    const n = new Date(); calRef = new Date(n.getFullYear(), n.getMonth(), 1);
+    calSelected = iso(TODAY); renderCalendar();
+  });
+
+  ["btnLoadDemo", "btnLoadDemo2"].forEach(id => { const el = F(id); if (el) el.addEventListener("click", loadDemo); });
+
+  F("btnClearAll").addEventListener("click", () => {
+    if (!confirm("Delete all " + EVENTS.length + " bookings from this browser?\n\nExport a Backup first if you might need them.")) return;
+    EVENTS = []; saveData(); renderAll(); toast("All data cleared from this browser");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  F("btnExport").addEventListener("click", () => {
+    if (!EVENTS.length) { toast("Nothing to back up yet"); return; }
+    const blob = new Blob([JSON.stringify({ app: "djzemaw-bookings", exported: new Date().toISOString(), events: EVENTS }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "djzemaw-bookings-" + iso(new Date()) + ".json";
+    a.click(); URL.revokeObjectURL(a.href);
+    toast("Backup downloaded");
+  });
+
+  const triggerRestore = () => F("fileInput").click();
+  F("btnImport").addEventListener("click", triggerRestore);
+  const frBtn = F("btnFirstRestore"); if (frBtn) frBtn.addEventListener("click", triggerRestore);
+
+  F("fileInput").addEventListener("change", ev => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(r.result);
+        const list = Array.isArray(parsed) ? parsed : parsed.events;
+        if (!Array.isArray(list) || !list.length) throw new Error("bad");
+        const mode = EVENTS.length
+          ? confirm("You already have " + EVENTS.length + " bookings.\n\nOK = replace them with the " + list.length + " in this file.\nCancel = keep both (merge).")
+          : true;
+        if (mode) {
+          EVENTS = list.map((e, i) => normalize(Object.assign({ id: "r" + i + Date.now() }, e)));
+          toast("Restored " + list.length + " bookings");
+        } else {
+          list.forEach((e, i) => EVENTS.push(normalize(Object.assign({ id: "m" + i + Date.now() }, e))));
+          toast("Merged " + list.length + " bookings");
+        }
+        saveData(); renderAll();
+      } catch (err) { toast("That file could not be read"); }
+    };
+    r.readAsText(file);
+    ev.target.value = "";
+  });
+
+  buildGenreChips();
+  renderAll();
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
